@@ -106,6 +106,33 @@ export default function App() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+
+    const targets = [...document.querySelectorAll<HTMLElement>(
+      "main .hero-visual, main .metric, main .section-grid > div, main .section-heading, " +
+      "main .feature-card, main .spec-intro, main .spec-row, main .faq-heading, " +
+      "main .faq-item, main .purchase > div",
+    )].filter((element) => element.getBoundingClientRect().top >= window.innerHeight);
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        target.setAttribute("data-reveal", "shown");
+        observer.unobserve(target);
+      }
+    });
+
+    for (const target of targets) {
+      target.setAttribute("data-reveal", "pending");
+      observer.observe(target);
+    }
+    return () => {
+      observer.disconnect();
+      targets.forEach((target) => target.removeAttribute("data-reveal"));
+    };
+  }, []);
+
+  useEffect(() => {
     const closeMenu = () => setMenuOpen(false);
     window.addEventListener("hashchange", closeMenu);
     return () => window.removeEventListener("hashchange", closeMenu);
