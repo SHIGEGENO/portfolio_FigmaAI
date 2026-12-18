@@ -114,20 +114,30 @@ export default function App() {
       "main .faq-item, main .purchase > div",
     )].filter((element) => element.getBoundingClientRect().top >= window.innerHeight);
 
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        target.setAttribute("data-reveal", "shown");
-        observer.unobserve(target);
-      }
-    });
+    let observer: IntersectionObserver | undefined;
+    const watchPending = () => {
+      observer?.disconnect();
+      // Use viewport height, not a percentage rootMargin (which is width-based).
+      const inset = Math.min(Math.round(window.innerHeight * 0.45), 400);
+      observer = new IntersectionObserver((entries, activeObserver) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          target.setAttribute("data-reveal", "shown");
+          activeObserver.unobserve(target);
+        }
+      }, { rootMargin: `0px 0px -${inset}px 0px` });
 
-    for (const target of targets) {
-      target.setAttribute("data-reveal", "pending");
-      observer.observe(target);
-    }
+      for (const target of targets) {
+        if (target.dataset.reveal === "pending") observer.observe(target);
+      }
+    };
+
+    targets.forEach((target) => target.setAttribute("data-reveal", "pending"));
+    watchPending();
+    window.addEventListener("resize", watchPending);
     return () => {
-      observer.disconnect();
+      window.removeEventListener("resize", watchPending);
+      observer?.disconnect();
       targets.forEach((target) => target.removeAttribute("data-reveal"));
     };
   }, []);
